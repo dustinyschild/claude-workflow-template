@@ -1,0 +1,40 @@
+name: Project board sync
+
+# Handles the swimlane transitions the board's own Workflows panel can't do natively:
+# epic/icebox/wontfix label routing, Ready-vs-In progress (diff-based), In review, and
+# closed-issue -> Done with a guard for wontfix/icebox. See docs/board-workflow.md.
+# Backlog-on-item-added and PR-merged -> Done stay on the native Workflows panel.
+#
+# Requires repo variables and a secret set up per README.md#github-project-board-integration:
+#   vars: PROJECT_OWNER, PROJECT_NUMBER, PROJECT_ID, PROJECT_STATUS_FIELD_ID,
+#         PROJECT_STATUS_OPTION_{EPICS,BACKLOG,READY,IN_PROGRESS,IN_REVIEW,DONE,ICE_BOX,DID_NOT_IMPLEMENT}
+#   secrets: PROJECT_AUTOMATION_TOKEN
+
+on:
+  issues:
+    types: [opened, labeled, reopened, closed]
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sync project board status
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_AUTOMATION_TOKEN }}
+          PROJECT_OWNER: ${{ vars.PROJECT_OWNER }}
+          PROJECT_NUMBER: ${{ vars.PROJECT_NUMBER }}
+          PROJECT_ID: ${{ vars.PROJECT_ID }}
+          STATUS_FIELD_ID: ${{ vars.PROJECT_STATUS_FIELD_ID }}
+          STATUS_OPTION_EPICS: ${{ vars.PROJECT_STATUS_OPTION_EPICS }}
+          STATUS_OPTION_BACKLOG: ${{ vars.PROJECT_STATUS_OPTION_BACKLOG }}
+          STATUS_OPTION_READY: ${{ vars.PROJECT_STATUS_OPTION_READY }}
+          STATUS_OPTION_IN_PROGRESS: ${{ vars.PROJECT_STATUS_OPTION_IN_PROGRESS }}
+          STATUS_OPTION_IN_REVIEW: ${{ vars.PROJECT_STATUS_OPTION_IN_REVIEW }}
+          STATUS_OPTION_DONE: ${{ vars.PROJECT_STATUS_OPTION_DONE }}
+          STATUS_OPTION_ICE_BOX: ${{ vars.PROJECT_STATUS_OPTION_ICE_BOX }}
+          STATUS_OPTION_DID_NOT_IMPLEMENT: ${{ vars.PROJECT_STATUS_OPTION_DID_NOT_IMPLEMENT }}
+        run: bash .github/scripts/board-sync.sh
